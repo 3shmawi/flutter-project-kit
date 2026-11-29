@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Master + builder skill.** New apps get
+  `.claude/skills/master-builder/SKILL.md` and a CLAUDE.md rule: the main
+  session writes an exact spec, a builder subagent on a cheaper model
+  implements it, the master reviews and ships. Includes "Save usage" rules
+  so weekly model limits last (cheaper builder model, one builder per
+  change, narrow reads and tests, no polling). Existing apps get it with
+  kit sync.
+
 - **Monitoring reports real bugs only.** In the first apps (gym_tracker,
   yaani_eh) nearly every Sentry crash (`SIGSEGV`, hundreds of events) and
   many `PostgrestException 504`s came from Firebase Test Lab, the emulators

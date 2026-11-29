@@ -194,7 +194,7 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: ${{ runner.temp }}/kit/projects/kit_check
         run: |
-          command -v ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg >/dev/null
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; } >/dev/null
           ffmpeg -loglevel error -f lavfi -i testsrc=size=1080x2400:rate=30 -t 2 /tmp/raw.mp4
           ./scripts/compose_demo.sh /tmp/raw.mp4 /tmp/demo.mp4 "Kit check" 2>&1 | tee build_demo.log
           test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 /tmp/demo.mp4)" = "1080,1920"
