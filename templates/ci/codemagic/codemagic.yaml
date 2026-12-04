@@ -154,4 +154,6 @@ workflows:
       google_play:
         credentials: $PLAY_SERVICE_ACCOUNT_JSON
         track: $PLAY_TRACK
-        submit_as_draft: true   # set to false once Google has reviewed the app
+        # Testing tracks go straight to testers, like TestFlight. Only the very
+        # first release (uploaded and rolled out by hand) is ever a draft.
+        submit_as_draft: false

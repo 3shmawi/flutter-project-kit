@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- **Play internal testing releases go out on their own, like TestFlight.**
+  `release.yml` uploads to testing tracks as `completed` (no more draft to
+  roll out by hand in Play Console); `PLAY_RELEASE_STATUS=draft` from older
+  setups now only holds back the `production` track. While Play still
+  treats an app as a draft (never rolled out), the build is uploaded as a
+  draft with a note to roll it out once. Codemagic: `submit_as_draft: false`.
+  `setup_secrets.sh` no longer sets `PLAY_RELEASE_STATUS`. Existing apps get
+  it with kit sync (Codemagic apps: check `codemagic.yaml` after the sync).
+
+- **Ship skill: PRs merge themselves when green.** New apps get
+  `.claude/skills/ship/SKILL.md` and a CLAUDE.md rule: when a change is
+  done, the agent pushes, opens the PR, waits for every check, fixes what
+  fails (never by skipping or weakening a check) and squash-merges once
+  the head commit is green, without asking. It stops and reports after 3
+  failed fixes, an owner-only decision or requested changes. The
+  master-builder skill's "ship" step now runs it. Existing apps get it
+  with kit sync; the kit repo uses the same skill.
+
 - **Master + builder skill.** New apps get
   `.claude/skills/master-builder/SKILL.md` and a CLAUDE.md rule: the main
   session writes an exact spec, a builder subagent on a cheaper model
