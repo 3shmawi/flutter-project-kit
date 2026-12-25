@@ -4,10 +4,11 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Golden tests in this folder accept a tiny pixel difference, so goldens
-/// made on a Mac also pass on CI's Linux runners (anti-aliasing differs a
-/// little). Text uses Flutter's test font (boxes): the goldens check
-/// layout, colours, direction and theme — not glyph shapes.
+/// Golden tests in this folder accept a tiny pixel difference (anti-aliasing
+/// of shapes can differ a little between machines). Text uses Flutter's test
+/// font (boxes), drawn the same on macOS and Linux (see `_textAsPaths` in
+/// `golden_test.dart`): the goldens check layout, colours, direction and
+/// theme — not glyph shapes.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   final base = goldenFileComparator;
   if (base is LocalFileComparator) {

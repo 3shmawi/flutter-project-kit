@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **Goldens are the same on macOS and Linux.** *Create project* makes the
+  baselines on macOS and the app's CI compares them on Linux, where every
+  text box had a different 1px outline (CoreText vs FreeType), so a new
+  app's first CI run failed. `golden_test.dart` now has Skia fill the glyph
+  outlines itself, which is the same everywhere; the 0.5 % tolerance is
+  unchanged. *Validate kit* generates apps on macOS and runs their goldens
+  on Linux. Existing apps get it with kit sync and must then refresh their
+  baselines once, on any OS: `flutter test --update-goldens test/golden`.
+
+- **New single-environment apps generate again.** pub could settle on
+  `flutter_launcher_icons` 0.9 and stop with "Could not find
+  `bin/flutter_launcher_icons.dart`"; it and `flutter_native_splash` now
+  have a minimum version.
+
 - **Play internal testing releases go out on their own, like TestFlight.**
   `release.yml` uploads to testing tracks as `completed` (no more draft to
   roll out by hand in Play Console); `PLAY_RELEASE_STATUS=draft` from older

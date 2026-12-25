@@ -677,8 +677,11 @@ add_dependencies() {
       *) deps="$deps $module_pkg" ;;
     esac
   done
-  dev_deps="$dev_deps flutter_native_splash"
-  if $HAS_FLAVORS; then dev_deps="$dev_deps flutter_flavorizr"; else dev_deps="$dev_deps flutter_launcher_icons"; fi
+  # Minimum versions: without them pub may settle on years-old releases of
+  # these two (0.9 has no `dart run flutter_launcher_icons`) to get a newer
+  # transitive package.
+  dev_deps="$dev_deps flutter_native_splash:^2.4.0"
+  if $HAS_FLAVORS; then dev_deps="$dev_deps flutter_flavorizr"; else dev_deps="$dev_deps flutter_launcher_icons:^0.14.0"; fi
 
   # shellcheck disable=SC2086
   fl pub add 'flutter_localizations:{"sdk":"flutter"}' intl $deps >/dev/null
