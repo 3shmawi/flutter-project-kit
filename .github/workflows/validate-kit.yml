@@ -125,6 +125,15 @@ jobs:
           flutter gen-l10n
           flutter test test/golden
 
+      # Information only: shows drift long before it reaches the tolerance.
+      - name: Exact difference (zero tolerance)
+        working-directory: app
+        run: |
+          sed -i 's/this\.tolerance = 0\.005/this.tolerance = 0/' test/golden/flutter_test_config.dart
+          grep -q 'this\.tolerance = 0}' test/golden/flutter_test_config.dart
+          flutter test test/golden > exact.log 2>&1 || true
+          grep 'Pixel test failed' exact.log || tail -n 1 exact.log
+
       - name: Upload golden differences
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
