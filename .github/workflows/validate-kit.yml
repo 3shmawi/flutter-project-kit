@@ -41,6 +41,98 @@ jobs:
             .github/workflows templates/*/.github/workflows templates/*/*/.github/workflows \
             templates/base/.github/actions
 
+  # "Create project" runs on macOS, the app's own CI on Linux. The golden
+  # baselines made on one must pass on the other, or a new app's first CI run
+  # is red. Every optional screen is on, in both UI styles.
+  goldens-macos:
+    name: Goldens made on macOS · ${{ matrix.style }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - style: adaptive
+            brand: '#4F46E5, Inter, Cairo, adaptive'
+          - style: glass
+            brand: '#0F766E, Rubik, Rubik, glass'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ vars.FLUTTER_VERSION || '3.47.8' }}
+          cache: true
+
+      - name: Generate (strict)
+        env:
+          FLUTTER_VERSION: ${{ vars.FLUTTER_VERSION || '3.47.8' }}
+          KIT_USE_FVM: 'false'
+          DEFAULT_ORG: com.kitcheck
+          KIT_OWNER: kit-ci
+          DEVELOPER_NAME: Kit CI
+          SUPPORT_EMAIL: kit-ci@users.noreply.github.com
+          IN_APP_NAME: Kit Check
+          IN_PACKAGE_ID: com.example.kitcheck
+          IN_ENVIRONMENTS: prod
+          IN_CREATE_REPO: 'no'
+          IN_BRAND: ${{ matrix.brand }}
+          IN_AUTH: social
+          IN_PAYWALL: revenuecat
+          IN_ONBOARDING: 'yes'
+        run: |
+          git config --global user.name "kit-ci"
+          git config --global user.email "kit-ci@users.noreply.github.com"
+          ./.github/scripts/write_kit_inputs.sh "$RUNNER_TEMP/kit"
+          FLUTTER_KIT_CONFIG="$RUNNER_TEMP/kit/kit.conf" \
+            ./new_project.sh --answers "$RUNNER_TEMP/kit/answers.env" --yes --strict --skip-checks
+          # What gets pushed to the app's repo, nothing machine-specific.
+          git -C "$RUNNER_TEMP/kit/projects/kit_check" archive -o "$RUNNER_TEMP/project.tar" HEAD
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-project-${{ matrix.style }}
+          path: ${{ runner.temp }}/project.tar
+          if-no-files-found: error
+          retention-days: 7
+
+  goldens-linux:
+    name: macOS goldens pass on Linux · ${{ matrix.style }}
+    needs: goldens-macos
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        style: [adaptive, glass]
+    steps:
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ vars.FLUTTER_VERSION || '3.47.8' }}
+          cache: true
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos-project-${{ matrix.style }}
+
+      - name: Compare with the macOS baselines
+        run: |
+          mkdir app && tar -xf project.tar -C app && cd app
+          test -n "$(ls test/golden/goldens/*.png)"
+          flutter pub get
+          flutter gen-l10n
+          flutter test test/golden
+
+      - name: Upload golden differences
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: golden-failures-${{ matrix.style }}
+          path: app/test/golden/failures/
+          if-no-files-found: ignore
+
   generate:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
